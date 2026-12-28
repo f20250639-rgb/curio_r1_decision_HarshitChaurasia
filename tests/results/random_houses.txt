@@ -1,0 +1,4 @@
+400 houses, seeds 1000 to 1399
+vision     cup reachable   not reachable   kitchen entered   wrongly said found
+clean            305/336           64/64             0/400                0/400
+noisy            305/336           64/64             0/400                0/400
