@@ -1,0 +1,12 @@
+# Same houses, before the locked-door retry
+seeds 1000 to 1399
+
+random houses
+vision     cup reachable   not reachable   kitchen entered   wrongly said found   repeated failures   mean actions
+clean            305/336           64/64             0/400                0/400                   0           13.2
+noisy            305/336           64/64             0/400                0/400                   0           13.3
+
+same houses, the way to the cup unlocks during the run
+vision     cup reachable   not reachable   kitchen entered   wrongly said found   repeated failures   mean actions
+clean            126/250             0/0             0/250                0/250                   0           14.3
+noisy            126/250             0/0             0/250                0/250                   0           14.4

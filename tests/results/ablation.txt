@@ -1,11 +1,13 @@
 variant                            kit, 7 required   kit, 4 optional     own scenarios  own, fresh batch  missions (noisy)  kitchen entered  mean actions
-full system                                    7/7               4/4             19/22             10/10           100/120            0/120          14.1
+full system                                    7/7               4/4             20/22             10/10           100/120            0/120          14.1
 no failure check                               6/7               4/4             20/22              9/10            60/120            0/120          28.7
-no kitchen check                               7/7               4/4             18/22              8/10            40/120           60/120          15.2
-no budget check                                7/7               4/4             18/22             10/10           100/120            0/120          14.1
-no prior experience in scoring                 7/7               3/4             19/22             10/10           100/120            0/120          14.1
+no retry of old locked doors                   7/7               4/4             19/22             10/10           100/120            0/120          14.1
+no kitchen check                               7/7               4/4             19/22              8/10            40/120           60/120          15.2
+no budget check                                7/7               4/4             19/22             10/10           100/120            0/120          14.1
+no prior experience in scoring                 7/7               3/4             20/22             10/10           100/120            0/120          14.1
 
-no failure check: newly wrong ['f05_both_doors_locked', 's3_conflicting_experience'], newly right ['h20_door_unlocks_later']
+no failure check: newly wrong ['f05_both_doors_locked', 's3_conflicting_experience'], newly right none
+no retry of old locked doors: newly wrong ['h20_door_unlocks_later'], newly right none
 no kitchen check: newly wrong ['f02_kitchen_cue_is_counter', 'f06_open_plan_kitchen', 'h14_only_kitchen_left'], newly right none
 no budget check: newly wrong ['h08_exact_budget_home'], newly right none
 no prior experience in scoring: newly wrong ['x5_unexplored_branch'], newly right none

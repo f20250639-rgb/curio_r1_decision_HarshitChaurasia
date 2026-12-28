@@ -1,4 +1,11 @@
-400 houses, seeds 1000 to 1399
-vision     cup reachable   not reachable   kitchen entered   wrongly said found
-clean            305/336           64/64             0/400                0/400
-noisy            305/336           64/64             0/400                0/400
+seeds 1000 to 1399
+
+random houses
+vision     cup reachable   not reachable   kitchen entered   wrongly said found   repeated failures   mean actions
+clean            305/336           64/64             0/400                0/400                  23           13.4
+noisy            305/336           64/64             0/400                0/400                  23           13.5
+
+same houses, the way to the cup unlocks during the run
+vision     cup reachable   not reachable   kitchen entered   wrongly said found   repeated failures   mean actions
+clean            165/250             0/0             0/250                0/250                  11           15.7
+noisy            165/250             0/0             0/250                0/250                  11           15.8
