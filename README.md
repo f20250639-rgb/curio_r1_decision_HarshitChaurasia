@@ -26,7 +26,7 @@ python tests/ablation.py              # one feature off at a time
 python -m pytest -q tests
 ```
 
-`pytest` shows 3 expected failures (`xfailed`). These are known limits, explained in [writeup.md](writeup.md).
+`pytest` shows 2 expected failures (`xfailed`). These are known limits, explained in [writeup.md](writeup.md).
 
 ## How it works
 
@@ -34,7 +34,7 @@ python -m pytest -q tests
 flowchart TD
     I["Instruction"] --> P["parse_mission: goal, evidence, constraints, finish, missing details"]
     M["Current-run memory"] --> R["read_memory: blocked doors, walked route, photos, notes"]
-    O["Observation"] --> C["Action chooser: nine ordered rules"]
+    O["Observation"] --> C["Action chooser: ten ordered rules"]
     E["Prior experiences"] -->|"hints only"| C
     P --> C
     R --> C

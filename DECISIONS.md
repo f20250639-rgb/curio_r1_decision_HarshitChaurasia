@@ -8,7 +8,7 @@ Harshit chose to submit the Decision track, after asking the agent which track w
 - Considered and rejected: a small local model through Ollama. More setup and less predictable, and the seven required cases do not need it.
 
 ## Ordered rules, with scores only for doorways
-- Chose: nine rules in a fixed order; scoring is used only to compare doorways.
+- Chose: ten rules in a fixed order; scoring is used only to compare doorways.
 - Why: the order is easy to explain. Doorways are the one place where weak hints have to be weighed.
 - Considered and rejected: scoring every possible action. Comparing "inspect" with "move" needs many invented weights.
 
@@ -32,6 +32,11 @@ Harshit chose to submit the Decision track, after asking the agent which track w
 - Chose: a door is blocked if its most recent attempt in this run failed, whatever other houses suggest.
 - Why: other houses have other doors.
 - Considered and rejected: averaging prior and current evidence. Several old successes could outvote a door that was just found locked.
+
+## A locked door gets one more try
+- Chose: when nothing else is left, try each locked door once more if it was locked at least 5 steps ago.
+- Why: the interface contract says doors can open during a run. In 242 random houses where the way to the cup unlocks (seeds 3000 to 3399), waiting 5 steps found 180 cups, against 133 with no retry.
+- Considered and rejected: waiting 2 steps (198 cups) or 10 steps (152 cups). Two steps repeats failed moves more often, 34 times in 400 ordinary houses against 26, and comes close to ignoring the failure.
 
 ## Notes are matched with a few fixed phrases
 - Chose: regular expressions for "Visited ...", "every doorway explored", "target photographed" and "north door of X locked".
