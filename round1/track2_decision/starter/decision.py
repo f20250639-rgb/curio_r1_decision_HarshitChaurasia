@@ -53,7 +53,10 @@ def parse_mission(instruction):
     # What to find: the words after "find" / "picture of", up to the next clause.
     m = re.search(r"\b(?:find|locate|look for|photograph|(?:picture|photo|image) of)\s+(.+?)"
                   r"(?=[,.;!?]|\s+(?:and|then|without|but)\s|$)", text)
-    phrase = re.sub(r"\b(the|a|an|my)\s+", "", m.group(1)) if m else ""
+    phrase = re.sub(r"\b(the|a|an|my|that|this)\s+", "", m.group(1)) if m else ""
+    phrase = re.sub(r"\s+(in|inside|from)\s+.*", "", phrase)  # "cup in the bedroom" -> "cup"
+    if m and re.match(r"(that|this|it)\b", m.group(1)):
+        missing.append(f"what \"{m.group(1)}\" refers to")
     parts = re.split(r"\s+(next to|beside|near|on top of|on|under)\s+", phrase, maxsplit=1)
     target = {**_split_noun(parts[0]), "relation": None, "anchor": None}
     if len(parts) == 3:
@@ -71,9 +74,16 @@ def parse_mission(instruction):
 
     # Rooms to stay out of: room names inside a "do not enter / avoid / stay out of" clause.
     avoid = []
-    for clause in re.findall(r"(?:do not|don't|never|without|avoid|stay out of|keep out of)\s+([^.;,]+)", text):
+    clauses = re.findall(r"(?:do not|don't|never|without|avoid|stay out of|keep out of)\s+([^.;,]+)", text)
+    clauses += re.findall(r"([^.;,?!]+?)\s+(?:is|are) (?:off[ -]limits|forbidden|not allowed)", text)
+    for clause in clauses:
         avoid += [r for r in ROOM_CUES if r.replace("_", " ") in clause and r not in avoid]
     constraints = [f"do not enter {r.replace('_', ' ')}" for r in avoid]
+
+    # A room that is mentioned but not understood as a restriction gets flagged, never silently dropped.
+    for room in ROOM_CUES:
+        if room not in avoid and re.search(rf"\b{room.replace('_', ' ')}\b", text):
+            missing.append(f"what the instruction means about the {room.replace('_', ' ')}")
 
     # Where to end up.
     if re.search(r"(do not|don't|no need to) (return|come back|go back)|\bstay (there|with)", text):
@@ -234,7 +244,7 @@ def score_exit(d, objects, observation, mission, priors, facts):
     """How promising is the doorway? -> (score, [reasons])"""
     label, rooms, here = mission["target"]["label"], guess_rooms(objects), guess_here(observation)
     if objects:
-        score = sum(ROOM_VALUE[r] for r in rooms)
+        score = sum(ROOM_VALUE[r] for r in rooms) if rooms else 0.5  # unknown room type = as good as unexplored
         why = [f"{', '.join(objects)} seen through {d}"]
     else:
         score, why = 0.5, [f"nothing large seen through {d}, so it is still unexplored"]
@@ -247,7 +257,7 @@ def score_exit(d, objects, observation, mission, priors, facts):
         known = [o for o in objects or [] if o in sit["visible"] or re.search(rf"\b{o.replace('_', ' ')}\b", lesson)]
         if about_target and known:
             score += sign
-            why.append(f"{exp['id']} {'supports' if sign > 0 else 'warns about'} {known[0]}: \"{exp['lesson']}\"")
+            why.append(f"{exp['id']} {'supports' if sign > 0 else 'warns about'} {known[0]}: \"{exp['lesson'].rstrip('.')}\"")
         # b) the same direction from a similar room. Weak: other houses have other floor plans.
         elif moved and act["direction"] == d and sit["location_type"] in here:
             score += 0.5 * sign
@@ -255,7 +265,7 @@ def score_exit(d, objects, observation, mission, priors, facts):
         # c) the room behind the door has led to a dining room before
         elif moved and sit["location_type"] in rooms and "dining room" in lesson:
             score += 0.5 * sign
-            why.append(f"{exp['id']}: \"{exp['lesson']}\"")
+            why.append(f"{exp['id']}: \"{exp['lesson'].rstrip('.')}\"")
     if any(r.replace("_", " ") in facts["notes"].lower() for r in rooms):
         score -= 2
         why.append("a note says that kind of room was already searched")
@@ -340,7 +350,7 @@ def _propose(observation, mission, priors, facts):
         reason = "No target in view and nobody has looked through the doorways here. Looking costs 1 action"
         reason += f" and shows whether one leads to the {' or '.join(mission['avoid'])}." if mission["avoid"] else " and avoids a blind guess."
         if any(e["action"]["action"] == "EXPLORE" and e["outcome"] == "success" for e in priors):
-            reason += " " + ", ".join(e["id"] for e in priors if e["action"]["action"] == "EXPLORE" and e["outcome"] == "success") + " found the same."
+            reason += " " + ", ".join(e["id"] for e in priors if e["action"]["action"] == "EXPLORE" and e["outcome"] == "success") + ": looking first worked before."
         return {"action": "EXPLORE"}, reason, 0.8, unknowns + [f"what is through {', '.join(untried)}"]
 
     # Rule 7: take the most promising untried doorway that is allowed.

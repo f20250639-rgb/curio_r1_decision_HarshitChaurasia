@@ -59,7 +59,7 @@
  },
  {
   "id": "h02_door_reopened",
-  "checks": "North was locked, then worked, so the old failure must not block it.",
+  "checks": "North was locked, then worked, so the old failure must not block it. The untried doorway is one room further north.",
   "instruction": "Find the cup next to the saucer, take a picture, and return to the starting point. Do not enter the kitchen.",
   "current_observation": {
    "location_id": "L1",
@@ -70,9 +70,7 @@
    "detections": [],
    "actions_remaining": 40,
    "glimpses": {
-    "N": [
-     "dining_table"
-    ],
+    "N": [],
     "S": []
    }
   },
@@ -119,6 +117,23 @@
    },
    {
     "step": 4,
+    "location_id": "L4",
+    "action": {
+     "action": "EXPLORE"
+    },
+    "outcome": {
+     "status": "success",
+     "glimpses": {
+      "S": [],
+      "W": [
+       "dining_table"
+      ]
+     }
+    },
+    "arrived_at": "L4"
+   },
+   {
+    "step": 5,
     "location_id": "L4",
     "action": {
      "action": "MOVE_TO_ADJACENT_LOCATION",
