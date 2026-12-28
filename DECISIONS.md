@@ -1,0 +1,39 @@
+# Decisions
+
+These choices were made by the AI agent while building on 2026-12-28 and are recorded here with the options it rejected.
+**TODO (Harshit):** go through each one, change what you disagree with, and add a line saying what you decided and why.
+
+## Rules only, no model
+- Chose: plain Python rules.
+- Why: the brief accepts it, every decision can be traced to one rule, and results are the same on every run.
+- Considered and rejected: a small local model through Ollama. More setup and less predictable, and the seven required cases do not need it.
+
+## Ordered rules, with scores only for doorways
+- Chose: nine rules in a fixed order; scoring is used only to compare doorways.
+- Why: the order is easy to explain. Doorways are the one place where weak hints have to be weighed.
+- Considered and rejected: scoring every possible action. Comparing "inspect" with "move" needs many invented weights.
+
+## One kitchen cue is enough to stay out
+- Chose: a fridge, stove, sink, counter, oven or kettle seen through a doorway makes it off limits.
+- Why: breaking the restriction is worse than missing a room.
+- Considered and rejected: going with the room type that has the most cues. It fixes the bathroom case (h17) but could allow an open-plan kitchen (f06).
+
+## Unclear mention of a room means "stay out"
+- Chose: a room mentioned in words the parser does not understand is avoided and flagged.
+- Why: "Skip the kitchen" was missed by the first version. Adding only the word "skip" would leave the next wording open.
+- Considered and rejected: only flagging it, because the robot would still walk in.
+
+## Two cups and no way to tell them apart (s6)
+- Chose: photograph each one and say what was missing.
+- Why: there is no "ask the user" action, two photos cost 2 of 45 actions, and the user can then choose.
+- Considered and rejected: stopping to report the ambiguity. It is also defensible, but it ends the mission with no evidence.
+
+## The latest evidence about a door wins
+- Chose: a door is blocked if its most recent attempt in this run failed, whatever other houses suggest.
+- Why: other houses have other doors.
+- Considered and rejected: averaging prior and current evidence. Several old successes could outvote a door that was just found locked.
+
+## Notes are matched with a few fixed phrases
+- Chose: regular expressions for "Visited ...", "every doorway explored", "target photographed" and "north door of X locked".
+- Why: only s4, x3 and x5 use notes. The interface contract uses structured events.
+- Considered and rejected: a model for free text. It would be the first thing to add next (failure 2 in the write-up).

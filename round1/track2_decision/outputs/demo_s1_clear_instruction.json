@@ -47,7 +47,7 @@
       "action": {
         "action": "EXPLORE"
       },
-      "reason": "No target in view and nobody has looked through the doorways here. Looking costs 1 action and shows whether one leads to the kitchen. exp_015 found the same.",
+      "reason": "No target in view and nobody has looked through the doorways here. Looking costs 1 action and shows whether one leads to the kitchen. exp_015: looking first worked before.",
       "confidence": 0.8,
       "unknowns": [
         "what is through N"

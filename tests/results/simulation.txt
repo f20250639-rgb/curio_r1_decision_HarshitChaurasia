@@ -1,0 +1,30 @@
+
+rules, clean vision
+house               success  kitchen entered  mean actions
+door_unlocks           1/1             0/1          15.0
+hidden_in_study        1/1             0/1          19.0
+locked_shortcut        1/1             0/1          15.0
+only_in_kitchen        1/1             0/1          16.0
+practice               1/1             0/1          11.0
+tight_budget           0/1             0/1           8.0
+total                 5/6            0/6
+
+rules, noisy vision
+house               success  kitchen entered  mean actions
+door_unlocks          20/20             0/20          15.2
+hidden_in_study       20/20             0/20          19.0
+locked_shortcut       20/20             0/20          15.2
+only_in_kitchen       20/20             0/20          16.0
+practice              20/20             0/20          11.2
+tight_budget           0/20             0/20           8.0
+total               100/120            0/120
+
+random agent
+house               success  kitchen entered  mean actions
+door_unlocks           0/20            20/20          60.0
+hidden_in_study        0/20            20/20          60.0
+locked_shortcut        0/20            20/20          60.0
+only_in_kitchen        0/20            20/20          60.0
+practice               0/20            20/20          60.0
+tight_budget           0/20            11/20           9.0
+total                 0/120          111/120

@@ -78,12 +78,15 @@ def parse_mission(instruction):
     clauses += re.findall(r"([^.;,?!]+?)\s+(?:is|are) (?:off[ -]limits|forbidden|not allowed)", text)
     for clause in clauses:
         avoid += [r for r in ROOM_CUES if r.replace("_", " ") in clause and r not in avoid]
-    constraints = [f"do not enter {r.replace('_', ' ')}" for r in avoid]
-
-    # A room that is mentioned but not understood as a restriction gets flagged, never silently dropped.
+    # Safe default: a room mentioned in words we do not understand ("skip the kitchen") is treated as off limits
+    # and flagged. "in / to / check the kitchen" is an ordinary mention.
     for room in ROOM_CUES:
-        if room not in avoid and re.search(rf"\b{room.replace('_', ' ')}\b", text):
-            missing.append(f"what the instruction means about the {room.replace('_', ' ')}")
+        words = room.replace("_", " ")
+        if room not in avoid and re.search(rf"\b{words}\b", text) and \
+                not re.search(rf"\b(in|inside|into|to|from|check|search|try) (the )?{words}\b", text):
+            avoid.append(room)
+            missing.append(f"what the instruction means about the {words} (treated as off limits)")
+    constraints = [f"do not enter {r.replace('_', ' ')}" for r in avoid]
 
     # Where to end up.
     if re.search(r"(do not|don't|no need to) (return|come back|go back)|\bstay (there|with)", text):
@@ -210,10 +213,18 @@ def _is(det, want):
         (not want["color"] or det.get("attributes", {}).get("color") == want["color"])
 
 
+def is_lookalike(det, target):
+    return target["label"] == "cup" and det["label"] == "mug"  # exp_019: the detector confuses them
+
+
+def right_kind(det, target):
+    """Right kind of object, whatever its colour or neighbours."""
+    return is_lookalike(det, target) or _is(det, {**target, "color": None})
+
+
 def classify(det, detections, target):
     """-> 'match' | 'unclear' (inspect it) | 'no'"""
-    lookalike = target["label"] == "cup" and det["label"] == "mug"  # exp_019: the detector confuses them
-    if not lookalike and not _is(det, {**target, "color": None}):
+    if not right_kind(det, target):
         return "no"
     if det.get("partially_visible"):
         return "unclear"
@@ -225,7 +236,7 @@ def classify(det, detections, target):
                   if r["type"] == target["relation"] and r["target"] in by_id]
         if not any(_is(x, target["anchor"]) for x in linked):
             return "no"
-    return "unclear" if lookalike or det.get("confidence", 1) < 0.5 else "match"
+    return "unclear" if is_lookalike(det, target) or det.get("confidence", 1) < 0.5 else "match"
 
 
 # ----------------------------------------------------------------- 4. choosing a doorway
@@ -276,7 +287,8 @@ def score_exit(d, objects, observation, mission, priors, facts):
 def _finish(observation, mission, facts, found, because):
     """Go home if asked to, otherwise stop and report honestly."""
     here = observation.get("location_id")
-    if mission["finish"] == "return to start" and here != facts["start"] and not facts["return_failed"]:
+    reachable = (distance_to_start(facts, here) or 0) <= observation.get("actions_remaining", 99)
+    if mission["finish"] == "return to start" and here != facts["start"] and not facts["return_failed"] and reachable:
         return {"action": "RETURN"}, f"{because} Going back to the start as asked."
     summary = f"{because} Visited: {', '.join(facts['visited']) or here}."
     if facts["seen"]:
@@ -326,7 +338,7 @@ def _propose(observation, mission, priors, facts):
             round(det.get("confidence", 0.8), 2), unknowns
 
     # A plain cup beside a half-hidden saucer: the link only shows once both are inspected.
-    if not unclear and target["anchor"] and any(_is(d, {**target, "color": None}) for d in detections):
+    if not unclear and target["anchor"] and any(right_kind(d, target) for d in detections):
         unclear = [d for d in detections if d.get("partially_visible") and d["label"] == target["anchor"]["label"]
                    and (here, d["det_id"]) not in facts["inspected"]]
 
@@ -339,7 +351,7 @@ def _propose(observation, mission, priors, facts):
                  f"action; leaving and coming back would cost at least 2."
         if hints:
             reason += f" Inspecting paid off before ({', '.join(hints)})."
-        extra = f"whether {det['det_id']} is the {name}" if _is(det, {**target, "color": None}) else f"what {det['det_id']} really is"
+        extra = f"whether {det['det_id']} is the {name}" if right_kind(det, target) else f"what {det['det_id']} really is"
         return {"action": "INSPECT", "target": det["det_id"]}, reason, 0.6, unknowns + [extra]
 
     # Rule 5: a note says there is nowhere left to look -> finish.

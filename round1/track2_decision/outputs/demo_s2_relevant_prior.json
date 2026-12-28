@@ -95,7 +95,7 @@
         "action": "MOVE_TO_ADJACENT_LOCATION",
         "direction": "E"
       },
-      "reason": "Go E: sofa, tv seen through E; exp_007 (success going E from a hallway); exp_021: \"Living room north door led to the dining room.\". W is off limits (counter, fridge, stove seen through it, so probably the kitchen).",
+      "reason": "Go E: sofa, tv seen through E; exp_007 (success going E from a hallway); exp_021: \"Living room north door led to the dining room\". W is off limits (counter, fridge, stove seen through it, so probably the kitchen).",
       "confidence": 0.65,
       "unknowns": [
         "whether the cup next to saucer is through E",

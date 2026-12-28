@@ -60,13 +60,13 @@
     "decision": {
       "action": {
         "action": "MOVE_TO_ADJACENT_LOCATION",
-        "direction": "E"
+        "direction": "S"
       },
-      "reason": "Go E: bed seen through E; exp_017 (success going E from a corridor).",
-      "confidence": 0.5,
+      "reason": "Go S: bench, plant seen through S; exp_017 supports bench: \"An unexplored corridor led to a sunroom with a cup on a bench\".",
+      "confidence": 0.55,
       "unknowns": [
-        "whether the cup next to saucer is through E",
-        "whether E is unlocked"
+        "whether the cup next to saucer is through S",
+        "whether S is unlocked"
       ],
       "source": "rules",
       "format_problems": []
