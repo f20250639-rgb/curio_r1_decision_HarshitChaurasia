@@ -4,11 +4,11 @@ import evaluate  # also puts the starter folder on the path
 import decision
 import simulate
 
-ORIGINAL = {n: getattr(decision, n) for n in ("read_memory", "forbidden_exits", "enough_actions", "score_exit")}
+ORIGINAL = {n: getattr(decision, n) for n in ("read_memory", "forbidden_exits", "enough_actions", "score_exit", "RETRY_AFTER")}
 
 
 def forget_failures(memory, here):
-    return {**ORIGINAL["read_memory"](memory, here), "blocked": {}}
+    return {**ORIGINAL["read_memory"](memory, here), "blocked": {}, "retry": set()}
 
 
 def ignore_priors(d, objects, observation, mission, priors, facts):
@@ -18,6 +18,7 @@ def ignore_priors(d, objects, observation, mission, priors, facts):
 VARIANTS = {
     "full system": {},
     "no failure check": {"read_memory": forget_failures},
+    "no retry of old locked doors": {"RETRY_AFTER": float("inf")},
     "no kitchen check": {"forbidden_exits": lambda *a: {}},
     "no budget check": {"enough_actions": lambda *a, **k: True},
     "no prior experience in scoring": {"score_exit": ignore_priors},

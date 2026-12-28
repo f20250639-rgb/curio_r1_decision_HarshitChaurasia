@@ -110,13 +110,16 @@ def parse_mission(instruction):
 # ---------------------------------------------------------- 2. what this run taught us
 OPPOSITE = {"N": "S", "S": "N", "E": "W", "W": "E"}
 DIRECTION_WORDS = {"north": "N", "south": "S", "east": "E", "west": "W"}
+RETRY_AFTER = 5  # steps before a locked door may be tried once more (see DECISIONS.md)
 
 
 def read_memory(memory, here):
     """Turn current-run events (and free-text notes) into the facts the rules need.
     `here` is the current location id: it tells us where the last move ended."""
     facts = {"start": None, "edges": {}, "blocked": {}, "glimpses": {}, "explored": set(), "inspected": set(),
-             "photos": set(), "visited": [], "seen": [], "return_failed": False, "notes": ""}
+             "photos": set(), "visited": [], "seen": [], "return_failed": False, "notes": "", "detections": {},
+             "retry": set()}
+    failed_at = {}  # (room, direction) -> steps at which that door failed since it last worked
     events = [m for m in memory if "location_id" in m]
     for i, ev in enumerate(events):
         loc, act = ev["location_id"], ev.get("action", {})
@@ -126,6 +129,8 @@ def read_memory(memory, here):
         ok, name = outcome.get("status") == "success", act.get("action")
         if loc not in facts["visited"]:
             facts["visited"].append(loc)
+        if ev.get("observed"):
+            facts["detections"][loc] = ev["observed"]
         for o in ev.get("observed", []):
             text = " ".join(filter(None, [o.get("attributes", {}).get("color"), o["label"]])) + f" in {loc}"
             if text not in facts["seen"]:
@@ -137,7 +142,9 @@ def read_memory(memory, here):
                 facts["edges"][(loc, d)] = dest
                 facts["edges"][(dest, OPPOSITE[d])] = loc
                 facts["blocked"].pop((loc, d), None)  # newer evidence replaces older
+                failed_at.pop((loc, d), None)
             else:
+                failed_at.setdefault((loc, d), []).append(ev.get("step"))
                 facts["blocked"][(loc, d)] = f"{outcome.get('reason') or 'failed'} at step {ev.get('step')}"
         elif name == "EXPLORE" and ok:
             facts["explored"].add(loc)
@@ -149,6 +156,11 @@ def read_memory(memory, here):
             facts["photos"].add((loc, act.get("target")))
         elif name == "RETURN" and not ok:
             facts["return_failed"] = True
+
+    # A door that failed exactly once, long enough ago, may be tried once more when nothing else is left (rule 9).
+    now = max((ev.get("step") or 0 for ev in events), default=0)
+    facts["retry"] = {door for door, steps in failed_at.items()
+                      if len(steps) == 1 and steps[0] is not None and now - steps[0] >= RETRY_AFTER}
 
     # Free-text notes (s4, x3, x5). Only a few fixed phrasings are understood.
     notes = " ".join(m["note"] for m in memory if "note" in m)
@@ -404,17 +416,33 @@ def _propose(observation, mission, priors, facts):
             round(min(0.8, 0.5 + 0.1 * max(lead, 0)), 2), unknowns + [f"whether the {name} is through {d}", f"whether {d} is unlocked"]
 
     # Rule 8: nothing new here -> walk back to the nearest room that still has an untried doorway.
+    def off_limits(loc):
+        """Forbidden doorways of a room, from what was seen there. Includes its signs, not just the glimpses."""
+        if loc == here:
+            return forbidden
+        return forbidden_exits({"detections": facts["detections"].get(loc, [])}, facts["glimpses"].get(loc), mission["avoid"])
+
     def has_untried(loc):
-        g = facts["glimpses"].get(loc, {})
-        return any((loc, d) not in facts["edges"] and (loc, d) not in facts["blocked"]
-                   and not guess_rooms(g[d]) & set(mission["avoid"]) for d in g)
+        return any((loc, d) not in facts["edges"] and (loc, d) not in facts["blocked"] and d not in off_limits(loc)
+                   for d in facts["glimpses"].get(loc, {}))
     path = path_to(facts, here, has_untried)
     if path:
         return {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": path[0]}, \
             " ".join([f"Nothing new to try here. An earlier room, {len(path)} moves back, still has an untried doorway."] + side_notes), \
             0.6, unknowns + [f"where the {name} is"]
 
-    # Rule 9: nowhere left to look.
+    # Rule 9: only locked doors are left -> try one that was locked long ago once more. It may have been opened.
+    def retry_doors(loc):
+        return [d for a, d in sorted(facts["retry"]) if a == loc and d not in off_limits(loc)]
+    path = path_to(facts, here, retry_doors)
+    if path is not None:
+        d = path[0] if path else retry_doors(here)[0]
+        what = f"The way back to a locked door is {d}" if path else f"{d} failed earlier in this run ({facts['blocked'][(here, d)]})"
+        return {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": d}, \
+            f"Every other allowed doorway has been tried. {what}. That was at least {RETRY_AFTER} steps ago, so one more try " \
+            "is worth an action.", 0.4, unknowns + [f"where the {name} is", "whether the locked door has been opened"]
+
+    # Rule 10: nowhere left to look.
     return *_finish(observation, mission, facts, False, " ".join(
         [f"The {name} was not found and no allowed doorway is left to try."] + side_notes)), 0.7, unknowns + [f"where the {name} is"]
 
@@ -477,8 +505,8 @@ def check_rules(action, observation, mission, current_run_memory):
         why = forbidden_exits(observation, glimpses_of(observation, facts), mission["avoid"]).get(d)
         if why:
             problems.append(f"{d} is off limits: {why}")
-        # 2. repeating a move whose latest attempt failed here
-        if (here, d) in facts["blocked"]:
+        # 2. repeating a move whose latest attempt failed here (one retry is allowed after RETRY_AFTER steps)
+        if (here, d) in facts["blocked"] and (here, d) not in facts["retry"]:
             problems.append(f"{d} already failed here ({facts['blocked'][(here, d)]})")
     # 3. budget: keep enough to walk back and report
     if name not in ("RETURN", "STOP_AND_REPORT") and \

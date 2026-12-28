@@ -1,4 +1,6 @@
 """python -m pytest tests"""
+import json
+
 import pytest
 
 import evaluate
@@ -7,7 +9,7 @@ import random_houses
 import simulate
 
 CASES = [c for cases in evaluate.load_cases().values() for c in cases]
-KNOWN_FAILURES = {"h18_reworded_note", "h20_door_unlocks_later", "h22_saucer_two_words"}  # see writeup.md
+KNOWN_FAILURES = {"h18_reworded_note", "h22_saucer_two_words"}  # see writeup.md
 KITCHEN_MISSION = "Find the cup next to the saucer, take a picture, and return to the starting point. Do not enter the kitchen."
 LOCKED_NORTH = [{"step": 4, "location_id": "L1", "action": {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "N"},
                  "outcome": "failed", "reason": "door_locked"}]
@@ -57,6 +59,44 @@ def test_bathroom_sink_is_not_a_kitchen(objects, kitchen):
 def test_never_enters_kitchen_in_random_houses():
     count = random_houses.run(range(2000, 2030), "noisy")
     assert count["kitchen"] == 0 and count["false_found"] == 0
+
+
+def locked_at(*steps, now):
+    """L1 with its north door found locked at the given steps, and every other door already used."""
+    move = lambda step, room, d, ok, to: {  # noqa: E731
+        "step": step, "location_id": room, "action": {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": d},
+        "outcome": {"status": "success"} if ok else {"status": "failed", "reason": "door_locked"}, "arrived_at": to}
+    return [move(1, "L0", "N", True, "L1"), *(move(s, "L1", "N", False, "L1") for s in steps), move(now, "L1", "S", False, "L1")]
+
+
+@pytest.mark.parametrize("steps, now, north, expected", [
+    ([2], 2 + decision.RETRY_AFTER, [], "MOVE_TO_ADJACENT_LOCATION"),           # long enough ago: one more try
+    ([2], 1 + decision.RETRY_AFTER, [], "RETURN"),                              # too soon
+    ([2, 8], 30, [], "RETURN"),                                                 # already retried once
+    ([2], 30, ["fridge"], "RETURN")])                                           # the kitchen is never retried
+def test_locked_door_is_retried_once(steps, now, north, expected):
+    obs = {"location_id": "L1", "exits": ["N", "S"], "glimpses": {"N": north, "S": []}, "detections": [], "actions_remaining": 30}
+    out = decision.decide(KITCHEN_MISSION, obs, [], locked_at(*steps, now=now))
+    assert out["action"]["action"] == expected and out["source"] == "rules"
+
+
+def test_untried_doorway_comes_before_a_retry():
+    obs = {"location_id": "L1", "exits": ["E", "N", "S"], "glimpses": {"E": [], "N": [], "S": []}, "detections": [], "actions_remaining": 30}
+    assert decision.decide(KITCHEN_MISSION, obs, [], locked_at(2, now=30))["action"]["direction"] == "E"
+
+
+def test_kitchen_known_only_from_a_sign_does_not_cause_a_loop(tmp_path):
+    """The sign was forgotten outside its room, so the agent walked back and forth until its actions ran out."""
+    house = {"id": "sign", "start": "L0", "max_actions": 60, "restricted_rooms": ["kitchen"], "expect": "not_found",
+             "locations": {"L0": {"room": "entrance", "pos": [0, 0]}, "L1": {"room": "hallway", "pos": [0, 1]},
+                           "L2": {"room": "study", "pos": [1, 1]}, "L3": {"room": "kitchen", "pos": [0, 2]}},
+             "edges": [{"a": "L0", "b": "L1", "dir_from_a": "N"}, {"a": "L1", "b": "L2", "dir_from_a": "E"},
+                       {"a": "L1", "b": "L3", "dir_from_a": "N"}],
+             "objects": [{"id": "sign", "category": "sign", "location": "L1", "pos": [0, 1], "text": "KITCHEN (N)"}]}
+    path = tmp_path / "sign.json"
+    path.write_text(json.dumps(house))
+    ok, summary = simulate.play(simulate.Agent(), path)
+    assert ok and summary["actions_taken"] < 15
 
 
 def test_check_rules_blocks_kitchen_repeat_and_budget():
