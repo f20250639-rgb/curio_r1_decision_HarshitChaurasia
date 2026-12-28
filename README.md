@@ -2,11 +2,11 @@
 
 Harshit Chaurasia. A rules-only component that reads a mission, looks at one observation and picks one next action, with a reason, a confidence and what is still unknown. No model is used, real or mock.
 
-**Screen recording:** TODO (Harshit): add link
+**Screen recording:** not added yet
 
 ## Run it
 
-Python 3.10 or newer (built and tested on 3.13).
+Python 3.10 or newer (tested on 3.13 on Linux and 3.14 on Windows).
 
 ```bash
 # from the repository root
@@ -21,11 +21,12 @@ cd ../..
 # numbers in the write-up
 python tests/evaluate.py --verbose    # scenarios
 python tests/simulate.py              # whole missions in the kit's simulator
+python tests/random_houses.py         # whole missions in 400 random houses
 python tests/ablation.py              # one feature off at a time
 python -m pytest -q tests
 ```
 
-`pytest` shows 4 expected failures (`xfailed`). These are known limits, explained in [writeup.md](writeup.md).
+`pytest` shows 3 expected failures (`xfailed`). These are known limits, explained in [writeup.md](writeup.md).
 
 ## How it works
 
@@ -50,6 +51,7 @@ flowchart TD
 | `round1/track2_decision/outputs/` | demo files for the 7 required and 4 optional cases |
 | `tests/scenarios.json`, `tests/fresh_scenarios.json` | own cases with accepted answers |
 | `tests/layouts/` | six simulator houses: the practice house and five variations of it |
+| `tests/random_houses.py` | generates houses with new floor plans and plays missions in them |
 | `tests/results/` | saved output, including the first runs before any fix |
 | `writeup.md`, `DECISIONS.md`, `DEVLOG.md`, `AI_USE.md`, `agent/` | write-up and process records |
 | `KIT_README.md` | the kit's original README |
@@ -62,4 +64,4 @@ flowchart TD
 
 ## What is incomplete
 
-All seven required and four optional cases run. The model comparison (optional stretch) was not attempted. Known limits are in the write-up.
+All seven required and four optional cases run. The model comparison (optional stretch) was not attempted. Known limits are in the write-up. The screen recording has not been added.

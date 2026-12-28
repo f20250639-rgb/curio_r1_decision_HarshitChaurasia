@@ -1,7 +1,6 @@
 # Decisions
 
-These choices were made by the AI agent while building on 2026-12-28 and are recorded here with the options it rejected.
-**TODO (Harshit):** go through each one, change what you disagree with, and add a line saying what you decided and why.
+Harshit chose to submit the Decision track, after asking the agent which track was easiest. The technical choices below were made by the AI agent on 2026-12-28 and are recorded here with the options it rejected.
 
 ## Rules only, no model
 - Chose: plain Python rules.
@@ -14,14 +13,15 @@ These choices were made by the AI agent while building on 2026-12-28 and are rec
 - Considered and rejected: scoring every possible action. Comparing "inspect" with "move" needs many invented weights.
 
 ## One kitchen cue is enough to stay out
-- Chose: a fridge, stove, sink, counter, oven or kettle seen through a doorway makes it off limits.
+- Chose: a fridge, stove, sink, counter, oven or kettle seen through a doorway makes it off limits. One exception, added after the recheck: a sink beside a toilet or bathtub does not count.
 - Why: breaking the restriction is worse than missing a room.
-- Considered and rejected: going with the room type that has the most cues. It fixes the bathroom case (h17) but could allow an open-plan kitchen (f06).
+- Considered and rejected: going with the room type that has the most cues. It also fixes the bathroom case (h17) but could allow an open-plan kitchen (f06). Dropping the sink as a cue was rejected too, because a kitchen where only the sink is visible would then be entered.
 
 ## Unclear mention of a room means "stay out"
 - Chose: a room mentioned in words the parser does not understand is avoided and flagged.
 - Why: "Skip the kitchen" was missed by the first version. Adding only the word "skip" would leave the next wording open.
 - Considered and rejected: only flagging it, because the robot would still walk in.
+- Added after the recheck: a room in a sentence with a negative word is also avoided. Listing more phrases, such as "stay away from", was rejected because it only covers wordings someone has thought of.
 
 ## Two cups and no way to tell them apart (s6)
 - Chose: photograph each one and say what was missing.

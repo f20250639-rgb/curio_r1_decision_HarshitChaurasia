@@ -2,8 +2,9 @@
 
 ## Tools
 - Agent and model: Claude (Claude Opus 5.6) in the Claude app, working in its own cloud workspace and pushing to this repository through the GitHub connection.
-- Editor and extensions: GitHub Codespaces. TODO (Harshit): list any extensions you used.
-- Python version: 3.13 in the agent's workspace. TODO (Harshit): run `python --version` in your Codespace.
+- Recheck and fixes: Claude (Claude Opus 5.6) in Claude Code, Claude desktop app on Windows 11.
+- Editor and extensions: a GitHub Codespace was created for the repository. The agent did not use it, and no extensions were needed.
+- Python version: 3.13 in the agent's cloud workspace, 3.14.2 on Windows.
 
 ## Recreate the environment
 
@@ -19,7 +20,7 @@ python -m pytest -q tests
 No project rules file or custom configuration was written for the agent. The instructions were the chat messages, the two task PDFs and the kit. Claude's built-in system prompt is not visible to the user.
 
 ## Logs
-TODO (Harshit): export the unedited chat into `agent/logs/`, for example `2026-12-28_decision.md`.
+`agent/logs/2026-12-28_decision.md` holds the whole conversation, converted from the app's export. The note at its top says what was left out or redacted.
 
 ## Screen recording
-TODO (Harshit): add link
+Not added yet.
