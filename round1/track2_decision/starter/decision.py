@@ -309,9 +309,9 @@ def _propose(observation, mission, priors, facts):
         return *_finish(observation, mission, facts, True, f"The {name} has been photographed."), 0.9, unknowns
 
     # Rule 2: nearly out of actions -> finish.
-    if check_rules({"action": "EXPLORE"}, observation, mission, facts["raw"]):
-        return *_finish(observation, mission, facts, False, f"Too few actions left to keep looking for the {name}."), 0.8, \
-            unknowns + [f"where the {name} is"]
+    too_few = f"Only {observation.get('actions_remaining')} actions left, too few to keep looking for the {name}."
+    if not enough_actions(observation, mission, facts, moving=False):
+        return *_finish(observation, mission, facts, False, too_few), 0.8, unknowns + [f"where the {name} is"]
 
     # Rule 3: the target is in view -> photograph it.
     if todo:
@@ -325,6 +325,11 @@ def _propose(observation, mission, priors, facts):
         return {"action": "TAKE_PICTURE", "target": det["det_id"]}, f"{det['det_id']} fits \"{name}\".", \
             round(det.get("confidence", 0.8), 2), unknowns
 
+    # A plain cup beside a half-hidden saucer: the link only shows once both are inspected.
+    if not unclear and target["anchor"] and any(_is(d, {**target, "color": None}) for d in detections):
+        unclear = [d for d in detections if d.get("partially_visible") and d["label"] == target["anchor"]["label"]
+                   and (here, d["det_id"]) not in facts["inspected"]]
+
     # Rule 4: something might be the target -> one action to inspect beats walking away and coming back.
     if unclear:
         det = unclear[0]
@@ -334,13 +339,17 @@ def _propose(observation, mission, priors, facts):
                  f"action; leaving and coming back would cost at least 2."
         if hints:
             reason += f" Inspecting paid off before ({', '.join(hints)})."
-        extra = f"whether {det['det_id']} is the {name}"
+        extra = f"whether {det['det_id']} is the {name}" if _is(det, {**target, "color": None}) else f"what {det['det_id']} really is"
         return {"action": "INSPECT", "target": det["det_id"]}, reason, 0.6, unknowns + [extra]
 
     # Rule 5: a note says there is nowhere left to look -> finish.
     if facts["all_searched"]:
         return *_finish(observation, mission, facts, False, f"The {name} was not found in any place I was allowed to search."), \
             0.8, unknowns + [f"where the {name} is", "what is in the rooms I did not enter"]
+
+    # Same as rule 2, but moving on also adds one step to the way back.
+    if not enough_actions(observation, mission, facts, moving=True):
+        return *_finish(observation, mission, facts, False, too_few), 0.8, unknowns + [f"where the {name} is"]
 
     glimpses = glimpses_of(observation, facts)
     untried = [d for d in exits_of(observation) if (here, d) not in facts["edges"] and (here, d) not in facts["blocked"]]
@@ -395,7 +404,6 @@ def decide(instruction, current_observation, prior_experiences, current_run_memo
     Confidence is a hand-set estimate, not a measured probability."""
     mission = parse_mission(instruction)
     facts = read_memory(current_run_memory, current_observation.get("location_id"))
-    facts["raw"] = current_run_memory
     action, reason, confidence, unknowns = _propose(current_observation, mission, prior_experiences, facts)
     source = "rules"
     problems = check_format(action, current_observation) + check_rules(action, current_observation, mission, current_run_memory)
@@ -430,6 +438,14 @@ def distance_to_start(facts, here):
     return len(path) if path is not None else None
 
 
+def enough_actions(observation, mission, facts, moving):
+    """After one more action, can we still walk back (if asked to) and report?"""
+    back = 0
+    if mission["finish"] == "return to start":
+        back = (distance_to_start(facts, observation.get("location_id")) or 0) + (1 if moving else 0)
+    return observation.get("actions_remaining", 99) - 1 >= back + 1
+
+
 def check_rules(action, observation, mission, current_run_memory):
     """The safety layer. Returns a list of problems (empty = allowed)."""
     here, name = observation.get("location_id"), action.get("action")
@@ -444,12 +460,10 @@ def check_rules(action, observation, mission, current_run_memory):
         # 2. repeating a move whose latest attempt failed here
         if (here, d) in facts["blocked"]:
             problems.append(f"{d} already failed here ({facts['blocked'][(here, d)]})")
-    # 3. budget: after this action we must still be able to walk back and report
-    if name not in ("RETURN", "STOP_AND_REPORT"):
-        moving = name == "MOVE_TO_ADJACENT_LOCATION"
-        back = (distance_to_start(facts, here) or 0) + moving if mission["finish"] == "return to start" else 0
-        if observation.get("actions_remaining", 99) - 1 < back + 1:
-            problems.append(f"not enough actions left: {back} to walk back and 1 to report")
+    # 3. budget: keep enough to walk back and report
+    if name not in ("RETURN", "STOP_AND_REPORT") and \
+            not enough_actions(observation, mission, facts, moving=name == "MOVE_TO_ADJACENT_LOCATION"):
+        problems.append("not enough actions left to walk back and report")
     return problems
 
 

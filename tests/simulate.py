@@ -1,6 +1,6 @@
 """Plays whole missions in the kit's simulator and counts successes.
 
-    python tests/simulate.py              6 houses x 20 seeds, clean and noisy vision, against the random agent
+    python tests/simulate.py              6 houses: clean vision once, noisy vision x 20 seeds, random agent x 20 seeds
     python tests/simulate.py --verbose    also print the step-by-step decisions for the clean runs
 
 Success, target reachable:  right cup photographed AND back at the start AND kitchen never entered.
@@ -54,9 +54,9 @@ def table(make_agent, noise, seeds=20):
 
 
 if __name__ == "__main__":
-    n = 20
-    for title, maker, noise in (("rules, clean vision", Agent, "clean"), ("rules, noisy vision", Agent, "noisy"),
-                                ("random agent", RandomAgent, "clean")):
+    # Clean vision is run once per house: other seeds change only the confidence numbers.
+    for title, maker, noise, n in (("rules, clean vision", Agent, "clean", 1), ("rules, noisy vision", Agent, "noisy", 20),
+                                   ("random agent", RandomAgent, "clean", 20)):
         rows = table(maker, noise, n)
         print(f"\n{title}\n{'house':<18}{'success':>9}{'kitchen entered':>17}{'mean actions':>14}")
         for house, (ok, kitchen, steps) in rows.items():
