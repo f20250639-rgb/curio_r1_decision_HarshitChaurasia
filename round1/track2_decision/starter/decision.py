@@ -1,8 +1,13 @@
-"""Track 2 starter. Output checking and the LLM plumbing are done. The decisions are yours.
+"""Track 2: a rules-only decision component. No model is used.
 
-You may use rules only, a model only, or both. Keep decide()'s inputs and outputs for Round 2.
+Reading order:
+    parse_mission()  instruction text -> structured mission
+    read_memory()    this run's events -> facts (blocked doors, walked route, photos, ...)
+    check_rules()    may this action be taken? (kitchen, repeated failure, budget)
+    decide()         picks one action and says why
 """
 import json
+import re
 
 ACTIONS = {
     "EXPLORE": [],
@@ -14,9 +19,74 @@ ACTIONS = {
 }
 
 
+# Large objects that hint at a room type. Based on exp_022 (fridge/stove/sink = kitchen) and the kit's rooms.
+ROOM_CUES = {
+    "kitchen": {"fridge", "stove", "sink", "counter", "oven", "kettle"},
+    "dining_room": {"dining_table"},
+    "living_room": {"sofa", "tv", "coffee_table"},
+    "study": {"desk", "bookshelf"},
+    "bedroom": {"bed", "wardrobe"},
+    "bathroom": {"toilet", "bathtub"},
+    "storage": {"box"},
+    "closet": {"vacuum"},
+    "entrance": {"shoe_rack", "mat"},
+}
+COLORS = {"red", "green", "blue", "white", "black", "yellow", "brown", "grey", "orange", "pink"}
+
+
+# ---------------------------------------------------------------- 1. the mission
+def _split_noun(text):
+    """'the white saucer' -> {"label": "saucer", "color": "white"}"""
+    words = [w for w in re.findall(r"[a-z]+", text) if w not in {"the", "a", "an", "my"}]
+    color = next((w for w in words if w in COLORS), None)
+    label = "_".join(w for w in words if w not in COLORS)
+    return {"label": label or None, "color": color}
+
+
 def parse_mission(instruction):
-    """-> {"goal", "required_evidence", "constraints": [...], "finish", "missing_or_ambiguous": [...]}"""
-    raise NotImplementedError("parse_mission")
+    """-> {"goal", "required_evidence", "constraints": [...], "finish", "missing_or_ambiguous": [...]}
+
+    Two extra fields are for decide(): "target" (label, color, relation, anchor) and "avoid" (room types)."""
+    text = " ".join(instruction.lower().split())
+    missing = []
+
+    # What to find: the words after "find" / "picture of", up to the next clause.
+    m = re.search(r"\b(?:find|locate|look for|photograph|(?:picture|photo|image) of)\s+(.+?)"
+                  r"(?=[,.;!?]|\s+(?:and|then|without|but)\s|$)", text)
+    phrase = re.sub(r"\b(the|a|an|my)\s+", "", m.group(1)) if m else ""
+    parts = re.split(r"\s+(next to|beside|near|on top of|on|under)\s+", phrase, maxsplit=1)
+    target = {**_split_noun(parts[0]), "relation": None, "anchor": None}
+    if len(parts) == 3:
+        relation = {"beside": "next_to", "near": "next_to", "on top of": "on"}.get(parts[1], parts[1].replace(" ", "_"))
+        target.update(relation=relation, anchor=_split_noun(parts[2]))
+    if not target["label"]:
+        missing.append("what to find")
+    elif not target["color"] and not target["relation"]:
+        missing.append(f"which {target['label']}, if there is more than one")
+
+    # Proof wanted.
+    evidence = "photo" if re.search(r"\b(picture|photo|photograph|image)\b", text) else None
+    if not evidence:
+        missing.append("whether a photo is wanted")
+
+    # Rooms to stay out of: room names inside a "do not enter / avoid / stay out of" clause.
+    avoid = []
+    for clause in re.findall(r"(?:do not|don't|never|without|avoid|stay out of|keep out of)\s+([^.;,]+)", text):
+        avoid += [r for r in ROOM_CUES if r.replace("_", " ") in clause and r not in avoid]
+    constraints = [f"do not enter {r.replace('_', ' ')}" for r in avoid]
+
+    # Where to end up.
+    if re.search(r"(do not|don't|no need to) (return|come back|go back)|\bstay (there|with)", text):
+        finish = "stop at target"
+    elif re.search(r"\b(return|come back|go back|head back|bring it back)\b", text):
+        finish = "return to start"
+    else:
+        finish = None
+        missing.append("whether to return to the start")
+
+    return {"goal": f"find {phrase}" if phrase else None, "required_evidence": evidence,
+            "constraints": constraints, "finish": finish, "missing_or_ambiguous": missing,
+            "target": target, "avoid": avoid}
 
 
 def decide(instruction, current_observation, prior_experiences, current_run_memory):
