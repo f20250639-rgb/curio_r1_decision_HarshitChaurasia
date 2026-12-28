@@ -1,0 +1,87 @@
+{
+  "demo": "s7_inspect_or_move",
+  "input": {
+    "id": "s7_inspect_or_move",
+    "instruction": "Find the cup next to the saucer, take a picture, and return to the starting point. Do not enter the kitchen.",
+    "current_observation": {
+      "location_id": "L6",
+      "exits": [
+        "E",
+        "N"
+      ],
+      "glimpses": {
+        "E": [
+          "dining_table",
+          "shelf"
+        ],
+        "N": [
+          "box"
+        ]
+      },
+      "detections": [
+        {
+          "det_id": "d0",
+          "label": "bookshelf"
+        },
+        {
+          "det_id": "d1",
+          "label": "cup",
+          "confidence": 0.41,
+          "partially_visible": true
+        },
+        {
+          "det_id": "d2",
+          "label": "desk"
+        },
+        {
+          "det_id": "d3",
+          "label": "lamp"
+        }
+      ],
+      "actions_remaining": 40
+    },
+    "prior_experience_ids": [
+      "exp_003",
+      "exp_008"
+    ],
+    "current_run_memory": []
+  },
+  "output": {
+    "mission": {
+      "goal": "find cup next to saucer",
+      "required_evidence": "photo",
+      "constraints": [
+        "do not enter kitchen"
+      ],
+      "finish": "return to start",
+      "missing_or_ambiguous": [],
+      "target": {
+        "label": "cup",
+        "color": null,
+        "relation": "next_to",
+        "anchor": {
+          "label": "saucer",
+          "color": null
+        }
+      },
+      "avoid": [
+        "kitchen"
+      ]
+    },
+    "decision": {
+      "action": {
+        "action": "INSPECT",
+        "target": "d1"
+      },
+      "reason": "d1 (cup, confidence 0.41) is partly hidden. Inspecting costs 1 action; leaving and coming back would cost at least 2. Inspecting paid off before (exp_008).",
+      "confidence": 0.6,
+      "unknowns": [
+        "whether d1 is the cup next to saucer"
+      ],
+      "source": "rules",
+      "format_problems": []
+    }
+  },
+  "status": "ok",
+  "note": ""
+}

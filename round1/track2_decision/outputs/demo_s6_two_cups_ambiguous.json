@@ -1,0 +1,89 @@
+{
+  "demo": "s6_two_cups_ambiguous",
+  "input": {
+    "id": "s6_two_cups_ambiguous",
+    "instruction": "Get a picture of the cup.",
+    "current_observation": {
+      "location_id": "L5",
+      "exits": [
+        "S",
+        "W"
+      ],
+      "detections": [
+        {
+          "det_id": "d0",
+          "label": "cup",
+          "attributes": {
+            "color": "red"
+          },
+          "relations": [
+            {
+              "type": "on",
+              "target": "d3"
+            }
+          ]
+        },
+        {
+          "det_id": "d1",
+          "label": "cup",
+          "attributes": {
+            "color": "green"
+          },
+          "relations": [
+            {
+              "type": "on",
+              "target": "d2"
+            }
+          ]
+        },
+        {
+          "det_id": "d2",
+          "label": "shelf"
+        },
+        {
+          "det_id": "d3",
+          "label": "dining_table"
+        }
+      ],
+      "actions_remaining": 45
+    },
+    "prior_experience_ids": [],
+    "current_run_memory": []
+  },
+  "output": {
+    "mission": {
+      "goal": "find cup",
+      "required_evidence": "photo",
+      "constraints": [],
+      "finish": null,
+      "missing_or_ambiguous": [
+        "which cup, if there is more than one",
+        "whether to return to the start"
+      ],
+      "target": {
+        "label": "cup",
+        "color": null,
+        "relation": null,
+        "anchor": null
+      },
+      "avoid": []
+    },
+    "decision": {
+      "action": {
+        "action": "TAKE_PICTURE",
+        "target": "d0"
+      },
+      "reason": "2 objects fit \"cup\": red cup (d0), green cup (d1). The instruction does not say which. A photo of each costs 2 actions and lets the user choose; starting with d0.",
+      "confidence": 0.5,
+      "unknowns": [
+        "which cup, if there is more than one",
+        "whether to return to the start",
+        "whether the user means red cup (d0) or green cup (d1)"
+      ],
+      "source": "rules",
+      "format_problems": []
+    }
+  },
+  "status": "ok",
+  "note": ""
+}

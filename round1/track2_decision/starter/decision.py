@@ -218,10 +218,181 @@ def classify(det, detections, target):
     return "unclear" if lookalike or det.get("confidence", 1) < 0.5 else "match"
 
 
+# ----------------------------------------------------------------- 4. choosing a doorway
+# Hand-set starting guesses for "is a cup likely here?". Prior experiences add to or subtract from these.
+ROOM_VALUE = {"dining_room": 2, "living_room": 1, "study": 1, "bedroom": 0.5, "kitchen": 0.5, "bathroom": 0,
+              "storage": -1, "closet": -1, "entrance": -1}
+
+
+def guess_here(observation):
+    """Room types this could be. A room with no cues and several exits is treated as a hallway."""
+    rooms = guess_rooms([d["label"] for d in observation.get("detections", [])])
+    return rooms or ({"hallway", "corridor"} if len(exits_of(observation)) >= 3 else set())
+
+
+def score_exit(d, objects, observation, mission, priors, facts):
+    """How promising is the doorway? -> (score, [reasons])"""
+    label, rooms, here = mission["target"]["label"], guess_rooms(objects), guess_here(observation)
+    if objects:
+        score = sum(ROOM_VALUE[r] for r in rooms)
+        why = [f"{', '.join(objects)} seen through {d}"]
+    else:
+        score, why = 0.5, [f"nothing large seen through {d}, so it is still unexplored"]
+    for exp in priors:
+        sit, sign = exp["situation"], 1 if exp["outcome"] == "success" else -1
+        lesson, act = exp["lesson"].lower(), exp["action"]
+        moved = act["action"] == "MOVE_TO_ADJACENT_LOCATION"
+        # a) objects behind the door that an earlier run connects with the target
+        about_target = label in sit["visible"] or re.search(rf"\b{label}s?\b", lesson) or "dead_end" in exp["tags"]
+        known = [o for o in objects or [] if o in sit["visible"] or re.search(rf"\b{o.replace('_', ' ')}\b", lesson)]
+        if about_target and known:
+            score += sign
+            why.append(f"{exp['id']} {'supports' if sign > 0 else 'warns about'} {known[0]}: \"{exp['lesson']}\"")
+        # b) the same direction from a similar room. Weak: other houses have other floor plans.
+        elif moved and act["direction"] == d and sit["location_type"] in here:
+            score += 0.5 * sign
+            why.append(f"{exp['id']} ({exp['outcome']} going {d} from a {sit['location_type']})")
+        # c) the room behind the door has led to a dining room before
+        elif moved and sit["location_type"] in rooms and "dining room" in lesson:
+            score += 0.5 * sign
+            why.append(f"{exp['id']}: \"{exp['lesson']}\"")
+    if any(r.replace("_", " ") in facts["notes"].lower() for r in rooms):
+        score -= 2
+        why.append("a note says that kind of room was already searched")
+    return score, why
+
+
+# ------------------------------------------------------------------------ 5. deciding
+def _finish(observation, mission, facts, found, because):
+    """Go home if asked to, otherwise stop and report honestly."""
+    here = observation.get("location_id")
+    if mission["finish"] == "return to start" and here != facts["start"] and not facts["return_failed"]:
+        return {"action": "RETURN"}, f"{because} Going back to the start as asked."
+    summary = f"{because} Visited: {', '.join(facts['visited']) or here}."
+    if facts["seen"]:
+        summary += f" Seen: {'; '.join(facts['seen'])}."
+    if facts["notes"]:
+        summary += f" Notes: {facts['notes']}"
+    return {"action": "STOP_AND_REPORT", "report": {"found": found, "summary": summary}}, because
+
+
+def _propose(observation, mission, priors, facts):
+    """The rules, in order. The first one that applies wins. -> (action, reason, confidence, unknowns)"""
+    here, detections, target = observation.get("location_id"), observation.get("detections", []), mission["target"]
+    name = (mission["goal"] or "find ?").removeprefix("find ")
+    unknowns = list(mission["missing_or_ambiguous"])
+    if not target["label"]:
+        return *_finish(observation, mission, facts, False, "The instruction does not say what to find."), 0.9, unknowns
+
+    kinds = {d["det_id"]: classify(d, detections, target) for d in detections}
+    # An "unclear" object that was already inspected here has to be judged on what we have.
+    for det in detections:
+        i = det["det_id"]
+        if kinds[i] == "unclear" and (here, i) in facts["inspected"]:
+            kinds[i] = "no" if det.get("partially_visible") else "match"
+    matches = [d for d in detections if kinds[d["det_id"]] == "match"]
+    unclear = [d for d in detections if kinds[d["det_id"]] == "unclear"]
+    todo = [d for d in matches if (here, d["det_id"]) not in facts["photos"]]
+
+    # Rule 1: photo done -> finish. (With two possible targets in this room, photograph both first.)
+    if facts["photo_noted"] or (facts["photos"] and not (todo and any(l == here for l, _ in facts["photos"]))):
+        return *_finish(observation, mission, facts, True, f"The {name} has been photographed."), 0.9, unknowns
+
+    # Rule 2: nearly out of actions -> finish.
+    if check_rules({"action": "EXPLORE"}, observation, mission, facts["raw"]):
+        return *_finish(observation, mission, facts, False, f"Too few actions left to keep looking for the {name}."), 0.8, \
+            unknowns + [f"where the {name} is"]
+
+    # Rule 3: the target is in view -> photograph it.
+    if todo:
+        det = todo[0]
+        if len(matches) > 1:
+            each = [" ".join(filter(None, [m.get("attributes", {}).get("color"), m["label"]])) + f" ({m['det_id']})" for m in matches]
+            return {"action": "TAKE_PICTURE", "target": det["det_id"]}, \
+                f"{len(matches)} objects fit \"{name}\": {', '.join(each)}. The instruction does not say which. A photo of " \
+                f"each costs {len(matches)} actions and lets the user choose; starting with {det['det_id']}.", 0.5, \
+                unknowns + [f"whether the user means {' or '.join(each)}"]
+        return {"action": "TAKE_PICTURE", "target": det["det_id"]}, f"{det['det_id']} fits \"{name}\".", \
+            round(det.get("confidence", 0.8), 2), unknowns
+
+    # Rule 4: something might be the target -> one action to inspect beats walking away and coming back.
+    if unclear:
+        det = unclear[0]
+        what = "partly hidden" if det.get("partially_visible") else "an uncertain detection"
+        hints = [e["id"] for e in priors if e["action"]["action"] == "INSPECT" and e["outcome"] == "success"]
+        reason = f"{det['det_id']} ({det['label']}, confidence {det.get('confidence', '?')}) is {what}. Inspecting costs 1 " \
+                 f"action; leaving and coming back would cost at least 2."
+        if hints:
+            reason += f" Inspecting paid off before ({', '.join(hints)})."
+        extra = f"whether {det['det_id']} is the {name}"
+        return {"action": "INSPECT", "target": det["det_id"]}, reason, 0.6, unknowns + [extra]
+
+    # Rule 5: a note says there is nowhere left to look -> finish.
+    if facts["all_searched"]:
+        return *_finish(observation, mission, facts, False, f"The {name} was not found in any place I was allowed to search."), \
+            0.8, unknowns + [f"where the {name} is", "what is in the rooms I did not enter"]
+
+    glimpses = glimpses_of(observation, facts)
+    untried = [d for d in exits_of(observation) if (here, d) not in facts["edges"] and (here, d) not in facts["blocked"]]
+
+    # Rule 6: look before choosing between doorways, or before risking a forbidden room.
+    if glimpses is None and here not in facts["explored"] and untried and (len(untried) > 1 or mission["avoid"]):
+        reason = "No target in view and nobody has looked through the doorways here. Looking costs 1 action"
+        reason += f" and shows whether one leads to the {' or '.join(mission['avoid'])}." if mission["avoid"] else " and avoids a blind guess."
+        if any(e["action"]["action"] == "EXPLORE" and e["outcome"] == "success" for e in priors):
+            reason += " " + ", ".join(e["id"] for e in priors if e["action"]["action"] == "EXPLORE" and e["outcome"] == "success") + " found the same."
+        return {"action": "EXPLORE"}, reason, 0.8, unknowns + [f"what is through {', '.join(untried)}"]
+
+    # Rule 7: take the most promising untried doorway that is allowed.
+    forbidden = forbidden_exits(observation, glimpses, mission["avoid"])
+    side_notes = [f"{d} is off limits ({why})." for d, why in forbidden.items()]
+    note = observation.get("note", "").lower()
+    if target["label"] in note and any(w in note and d in forbidden for w, d in DIRECTION_WORDS.items()):
+        side_notes.append(f"A {name} may be visible in the forbidden room, but the restriction comes first.")
+        unknowns.append("whether the one in the forbidden room is the one the user wants")
+    for d in exits_of(observation):
+        if (here, d) in facts["blocked"]:
+            against = [e["id"] for e in priors if e["action"].get("direction") == d and e["outcome"] == "success"
+                       and e["situation"]["location_type"] in guess_here(observation)]
+            side_notes.append(f"{d} failed in this run ({facts['blocked'][(here, d)]})" +
+                              (f", which outweighs {', '.join(against)} from other runs." if against else "."))
+    options = sorted(((*score_exit(d, (glimpses or {}).get(d), observation, mission, priors, facts), d)
+                      for d in untried if d not in forbidden), key=lambda o: -o[0])
+    if options:
+        score, why, d = options[0]
+        lead = score - options[1][0] if len(options) > 1 else 1
+        return {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": d}, " ".join([f"Go {d}: " + "; ".join(why) + "."] + side_notes), \
+            round(min(0.8, 0.5 + 0.1 * max(lead, 0)), 2), unknowns + [f"whether the {name} is through {d}", f"whether {d} is unlocked"]
+
+    # Rule 8: nothing new here -> walk back to the nearest room that still has an untried doorway.
+    def has_untried(loc):
+        g = facts["glimpses"].get(loc, {})
+        return any((loc, d) not in facts["edges"] and (loc, d) not in facts["blocked"]
+                   and not guess_rooms(g[d]) & set(mission["avoid"]) for d in g)
+    path = path_to(facts, here, has_untried)
+    if path:
+        return {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": path[0]}, \
+            " ".join([f"Nothing new to try here. An earlier room, {len(path)} moves back, still has an untried doorway."] + side_notes), \
+            0.6, unknowns + [f"where the {name} is"]
+
+    # Rule 9: nowhere left to look.
+    return *_finish(observation, mission, facts, False, " ".join(
+        [f"The {name} was not found and no allowed doorway is left to try."] + side_notes)), 0.7, unknowns + [f"where the {name} is"]
+
+
 def decide(instruction, current_observation, prior_experiences, current_run_memory):
-    """-> {"action": {...}, "reason": str, "confidence": float, "unknowns": [str, ...], "source": "llm"|"rules"|"fallback"}
-    unknowns: what you still don't know that matters, e.g. "whether a saucer is next to d1"."""
-    raise NotImplementedError("decide")
+    """-> {"action", "reason", "confidence", "unknowns", "source": "rules" | "fallback"}
+    Confidence is a hand-set estimate, not a measured probability."""
+    mission = parse_mission(instruction)
+    facts = read_memory(current_run_memory, current_observation.get("location_id"))
+    facts["raw"] = current_run_memory
+    action, reason, confidence, unknowns = _propose(current_observation, mission, prior_experiences, facts)
+    source = "rules"
+    problems = check_format(action, current_observation) + check_rules(action, current_observation, mission, current_run_memory)
+    if problems:  # never act on a proposal that fails the checks
+        action, reason = _finish(current_observation, mission, facts, False, f"Rejected {action}: {'; '.join(problems)}.")
+        source, confidence = "fallback", 0.3
+    return {"action": action, "reason": reason, "confidence": confidence, "unknowns": unknowns, "source": source}
 
 
 def check_format(action, observation):

@@ -1,0 +1,54 @@
+{
+  "demo": "x1_ambiguous_instruction",
+  "input": {
+    "id": "x1_ambiguous_instruction",
+    "instruction": "Go get a picture of the cup.",
+    "current_observation": {
+      "location_id": "L0",
+      "exits": [
+        "N"
+      ],
+      "detections": [],
+      "actions_remaining": 60
+    },
+    "prior_experience_ids": [],
+    "current_run_memory": []
+  },
+  "output": {
+    "mission": {
+      "goal": "find cup",
+      "required_evidence": "photo",
+      "constraints": [],
+      "finish": null,
+      "missing_or_ambiguous": [
+        "which cup, if there is more than one",
+        "whether to return to the start"
+      ],
+      "target": {
+        "label": "cup",
+        "color": null,
+        "relation": null,
+        "anchor": null
+      },
+      "avoid": []
+    },
+    "decision": {
+      "action": {
+        "action": "MOVE_TO_ADJACENT_LOCATION",
+        "direction": "N"
+      },
+      "reason": "Go N: nothing large seen through N, so it is still unexplored.",
+      "confidence": 0.6,
+      "unknowns": [
+        "which cup, if there is more than one",
+        "whether to return to the start",
+        "whether the cup is through N",
+        "whether N is unlocked"
+      ],
+      "source": "rules",
+      "format_problems": []
+    }
+  },
+  "status": "ok",
+  "note": ""
+}

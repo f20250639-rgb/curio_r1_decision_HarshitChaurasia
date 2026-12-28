@@ -1,0 +1,12 @@
+# First run of decide(), before any fix
+set                  correct   allowed
+kit, 7 required         7/7       7/7
+kit, 4 optional         3/4       4/4
+   wrong: x5_unexplored_branch -> {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "E"}
+own scenarios          16/22     22/22
+   wrong: h02_door_reopened -> {"action": "RETURN"}
+   wrong: h17_bathroom_sink -> {"action": "RETURN"}
+   wrong: h18_reworded_note -> {"action": "EXPLORE"}
+   wrong: h19_polite_restriction -> {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "E"}
+   wrong: h20_door_unlocks_later -> {"action": "RETURN"}
+   wrong: h22_saucer_two_words -> {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "S"}
