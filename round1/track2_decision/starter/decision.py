@@ -47,7 +47,7 @@ def parse_mission(instruction):
     """-> {"goal", "required_evidence", "constraints": [...], "finish", "missing_or_ambiguous": [...]}
 
     Two extra fields are for decide(): "target" (label, color, relation, anchor) and "avoid" (room types)."""
-    text = " ".join(instruction.lower().split())
+    text = " ".join(instruction.lower().replace("\u2019", "'").split())  # \u2019 is the curly apostrophe
     missing = []
 
     # What to find: the words after "find" / "picture of", up to the next clause.
@@ -79,17 +79,22 @@ def parse_mission(instruction):
     for clause in clauses:
         avoid += [r for r in ROOM_CUES if r.replace("_", " ") in clause and r not in avoid]
     # Safe default: a room mentioned in words we do not understand ("skip the kitchen") is treated as off limits
-    # and flagged. "in / to / check the kitchen" is an ordinary mention.
+    # and flagged. "in / to / check the kitchen" is an ordinary mention, unless its sentence has a negative word
+    # ("stay away from the kitchen").
+    negative = " ".join(s for s in re.split(r"[.;!?]", text)
+                        if re.search(r"\b(not|no|never|nobody|cannot|away)\b|n't\b", s))
     for room in ROOM_CUES:
         words = room.replace("_", " ")
+        ordinary = re.search(rf"\b(in|inside|into|to|from|check|search|try) (the )?{words}\b", text)
         if room not in avoid and re.search(rf"\b{words}\b", text) and \
-                not re.search(rf"\b(in|inside|into|to|from|check|search|try) (the )?{words}\b", text):
+                (re.search(rf"\b{words}\b", negative) or not ordinary):
             avoid.append(room)
             missing.append(f"what the instruction means about the {words} (treated as off limits)")
     constraints = [f"do not enter {r.replace('_', ' ')}" for r in avoid]
 
-    # Where to end up.
-    if re.search(r"(do not|don't|no need to) (return|come back|go back)|\bstay (there|with)", text):
+    # Where to end up. "Do not return through the kitchen" and "do not come back without a photo" still mean: come back.
+    if re.search(r"(do not|don't|no need to) (return|come back|go back)(?! (through|via|without|until|unless|before)\b)"
+                 r"|\bstay (there|with)", text):
         finish = "stop at target"
     elif re.search(r"\b(return|come back|go back|head back)\b", text):
         finish = "return to start"
@@ -188,7 +193,10 @@ def glimpses_of(observation, facts):
 
 
 def guess_rooms(objects):
-    return {room for room, cues in ROOM_CUES.items() if cues & set(objects or [])}
+    seen = set(objects or [])
+    if seen & ROOM_CUES["bathroom"]:
+        seen.discard("sink")  # a sink beside a toilet or bathtub is a bathroom sink; any other kitchen cue still counts
+    return {room for room, cues in ROOM_CUES.items() if cues & seen}
 
 
 def forbidden_exits(observation, glimpses, avoid):
