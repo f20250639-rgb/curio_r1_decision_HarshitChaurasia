@@ -26,11 +26,16 @@ VARIANTS = {
 if __name__ == "__main__":
     sets = evaluate.load_cases()
     print(f"{'variant':<32}" + "".join(f"{n:>18}" for n in sets) + f"{'missions (noisy)':>18}{'kitchen entered':>17}{'mean actions':>14}")
+    baseline, changes = None, []
     for name, patch in VARIANTS.items():
         for attr, fn in {**ORIGINAL, **patch}.items():
             setattr(decision, attr, fn)
         cells = [f"{evaluate.score(c)[0]}/{len(c)}" for c in sets.values()]
+        wrong = {r[0]["id"] for c in sets.values() for r in evaluate.score(c)[2]}
+        baseline = wrong if baseline is None else baseline
+        changes.append(f"{name}: newly wrong {sorted(wrong - baseline) or 'none'}, newly right {sorted(baseline - wrong) or 'none'}")
         rows = simulate.table(simulate.Agent, "noisy", 20).values()
         total = 20 * len(rows)
         print(f"{name:<32}" + "".join(f"{c:>18}" for c in cells) + f"{sum(r[0] for r in rows):>14}/{total}"
               f"{sum(r[1] for r in rows):>13}/{total}{sum(r[2] for r in rows) / len(rows):>14.1f}")
+    print("\n" + "\n".join(changes[1:]))

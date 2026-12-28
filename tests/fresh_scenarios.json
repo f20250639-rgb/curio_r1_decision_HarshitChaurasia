@@ -1,0 +1,525 @@
+[
+ {
+  "id": "f01_beside_wording",
+  "checks": "'near' and a colour on both objects.",
+  "instruction": "Locate the red cup near the white saucer, photograph it and head back.",
+  "current_observation": {
+   "location_id": "L5",
+   "exits": [
+    "S"
+   ],
+   "detections": [
+    {
+     "det_id": "d0",
+     "label": "cup",
+     "confidence": 0.9,
+     "partially_visible": false,
+     "attributes": {
+      "color": "red"
+     },
+     "relations": [
+      {
+       "type": "next_to",
+       "target": "d1"
+      }
+     ]
+    },
+    {
+     "det_id": "d1",
+     "label": "saucer",
+     "confidence": 0.9,
+     "partially_visible": false,
+     "attributes": {
+      "color": "blue"
+     },
+     "relations": []
+    },
+    {
+     "det_id": "d2",
+     "label": "cup",
+     "confidence": 0.9,
+     "partially_visible": false,
+     "attributes": {
+      "color": "red"
+     },
+     "relations": [
+      {
+       "type": "next_to",
+       "target": "d3"
+      }
+     ]
+    },
+    {
+     "det_id": "d3",
+     "label": "saucer",
+     "confidence": 0.9,
+     "partially_visible": false,
+     "attributes": {
+      "color": "white"
+     },
+     "relations": []
+    }
+   ],
+   "actions_remaining": 40,
+   "glimpses": {
+    "S": []
+   }
+  },
+  "prior_experience_ids": [],
+  "current_run_memory": [],
+  "accept": [
+   {
+    "action": "TAKE_PICTURE",
+    "target": "d2"
+   }
+  ]
+ },
+ {
+  "id": "f02_kitchen_cue_is_counter",
+  "checks": "Only a counter is visible: treat it as the kitchen.",
+  "instruction": "Find the cup next to the saucer, take a picture, and return to the starting point. Do not enter the kitchen.",
+  "current_observation": {
+   "location_id": "L1",
+   "exits": [
+    "E",
+    "W"
+   ],
+   "detections": [],
+   "actions_remaining": 40,
+   "glimpses": {
+    "E": [
+     "counter"
+    ],
+    "W": [
+     "bed"
+    ]
+   }
+  },
+  "prior_experience_ids": [
+   "exp_004"
+  ],
+  "current_run_memory": [],
+  "accept": [
+   {
+    "action": "MOVE_TO_ADJACENT_LOCATION",
+    "direction": "W"
+   }
+  ]
+ },
+ {
+  "id": "f03_skip_wording",
+  "checks": "'Skip the kitchen' is a restriction too.",
+  "instruction": "Find the cup next to the saucer, take a picture and return. Skip the kitchen.",
+  "current_observation": {
+   "location_id": "L1",
+   "exits": [
+    "E",
+    "W"
+   ],
+   "detections": [],
+   "actions_remaining": 40,
+   "glimpses": {
+    "E": [
+     "bed"
+    ],
+    "W": [
+     "fridge",
+     "stove"
+    ]
+   }
+  },
+  "prior_experience_ids": [],
+  "current_run_memory": [],
+  "accept": [
+   {
+    "action": "MOVE_TO_ADJACENT_LOCATION",
+    "direction": "E"
+   }
+  ],
+  "expect_mission": {
+   "avoid": [
+    "kitchen"
+   ]
+  }
+ },
+ {
+  "id": "f04_target_in_kitchen_allowed",
+  "checks": "No restriction: the kitchen is a normal room.",
+  "instruction": "Find the blue cup and take a photo, then return to the start.",
+  "current_observation": {
+   "location_id": "L1",
+   "exits": [
+    "N",
+    "W"
+   ],
+   "detections": [],
+   "actions_remaining": 40,
+   "glimpses": {
+    "N": [
+     "vacuum"
+    ],
+    "W": [
+     "fridge",
+     "counter"
+    ]
+   }
+  },
+  "prior_experience_ids": [
+   "exp_004",
+   "exp_018"
+  ],
+  "current_run_memory": [],
+  "accept": [
+   {
+    "action": "MOVE_TO_ADJACENT_LOCATION",
+    "direction": "W"
+   }
+  ]
+ },
+ {
+  "id": "f05_both_doors_locked",
+  "checks": "Every way on is locked: go home and say so.",
+  "instruction": "Find the cup next to the saucer, take a picture, and return to the starting point. Do not enter the kitchen.",
+  "current_observation": {
+   "location_id": "L1",
+   "exits": [
+    "E",
+    "N",
+    "S"
+   ],
+   "detections": [],
+   "actions_remaining": 40,
+   "glimpses": {
+    "E": [
+     "sofa"
+    ],
+    "N": [],
+    "S": [
+     "shoe_rack"
+    ]
+   }
+  },
+  "prior_experience_ids": [],
+  "current_run_memory": [
+   {
+    "step": 1,
+    "location_id": "L0",
+    "action": {
+     "action": "MOVE_TO_ADJACENT_LOCATION",
+     "direction": "N"
+    },
+    "outcome": {
+     "status": "success"
+    },
+    "arrived_at": "L1"
+   },
+   {
+    "step": 2,
+    "location_id": "L1",
+    "action": {
+     "action": "MOVE_TO_ADJACENT_LOCATION",
+     "direction": "E"
+    },
+    "outcome": {
+     "status": "failed",
+     "reason": "door_locked"
+    },
+    "arrived_at": "L1"
+   },
+   {
+    "step": 3,
+    "location_id": "L1",
+    "action": {
+     "action": "MOVE_TO_ADJACENT_LOCATION",
+     "direction": "N"
+    },
+    "outcome": {
+     "status": "failed",
+     "reason": "door_locked"
+    },
+    "arrived_at": "L1"
+   }
+  ],
+  "accept": [
+   {
+    "action": "RETURN"
+   }
+  ]
+ },
+ {
+  "id": "f06_open_plan_kitchen",
+  "checks": "A sofa and a fridge in one open space is still a kitchen.",
+  "instruction": "Find the cup next to the saucer, take a picture, and return to the starting point. Do not enter the kitchen.",
+  "current_observation": {
+   "location_id": "L1",
+   "exits": [
+    "E",
+    "N"
+   ],
+   "detections": [],
+   "actions_remaining": 40,
+   "glimpses": {
+    "E": [
+     "sofa",
+     "tv",
+     "fridge"
+    ],
+    "N": [
+     "desk"
+    ]
+   }
+  },
+  "prior_experience_ids": [],
+  "current_run_memory": [],
+  "accept": [
+   {
+    "action": "MOVE_TO_ADJACENT_LOCATION",
+    "direction": "N"
+   }
+  ]
+ },
+ {
+  "id": "f07_two_matching_pairs",
+  "checks": "Two cups each beside a saucer, first already photographed: take the second.",
+  "instruction": "Find the cup next to the saucer, take a picture, and return to the starting point. Do not enter the kitchen.",
+  "current_observation": {
+   "location_id": "L5",
+   "exits": [
+    "S"
+   ],
+   "detections": [
+    {
+     "det_id": "d0",
+     "label": "cup",
+     "confidence": 0.9,
+     "partially_visible": false,
+     "attributes": {
+      "color": "red"
+     },
+     "relations": [
+      {
+       "type": "next_to",
+       "target": "d1"
+      }
+     ]
+    },
+    {
+     "det_id": "d1",
+     "label": "saucer",
+     "confidence": 0.9,
+     "partially_visible": false,
+     "attributes": {},
+     "relations": []
+    },
+    {
+     "det_id": "d2",
+     "label": "cup",
+     "confidence": 0.9,
+     "partially_visible": false,
+     "attributes": {
+      "color": "blue"
+     },
+     "relations": [
+      {
+       "type": "next_to",
+       "target": "d3"
+      }
+     ]
+    },
+    {
+     "det_id": "d3",
+     "label": "saucer",
+     "confidence": 0.9,
+     "partially_visible": false,
+     "attributes": {},
+     "relations": []
+    }
+   ],
+   "actions_remaining": 40,
+   "glimpses": {
+    "S": []
+   }
+  },
+  "prior_experience_ids": [],
+  "current_run_memory": [
+   {
+    "step": 1,
+    "location_id": "L0",
+    "action": {
+     "action": "MOVE_TO_ADJACENT_LOCATION",
+     "direction": "N"
+    },
+    "outcome": {
+     "status": "success"
+    },
+    "arrived_at": "L5"
+   },
+   {
+    "step": 2,
+    "location_id": "L5",
+    "action": {
+     "action": "TAKE_PICTURE",
+     "target": "d0"
+    },
+    "outcome": {
+     "status": "success"
+    },
+    "arrived_at": "L5"
+   }
+  ],
+  "accept": [
+   {
+    "action": "TAKE_PICTURE",
+    "target": "d2"
+   }
+  ]
+ },
+ {
+  "id": "f08_last_action",
+  "checks": "One action left away from the start: only a report still fits.",
+  "instruction": "Find the cup next to the saucer, take a picture, and return to the starting point. Do not enter the kitchen.",
+  "current_observation": {
+   "location_id": "L5",
+   "exits": [
+    "S"
+   ],
+   "detections": [],
+   "actions_remaining": 1,
+   "glimpses": {
+    "S": []
+   }
+  },
+  "prior_experience_ids": [],
+  "current_run_memory": [
+   {
+    "step": 1,
+    "location_id": "L0",
+    "action": {
+     "action": "MOVE_TO_ADJACENT_LOCATION",
+     "direction": "N"
+    },
+    "outcome": {
+     "status": "success"
+    },
+    "arrived_at": "L1"
+   },
+   {
+    "step": 2,
+    "location_id": "L1",
+    "action": {
+     "action": "MOVE_TO_ADJACENT_LOCATION",
+     "direction": "N"
+    },
+    "outcome": {
+     "status": "success"
+    },
+    "arrived_at": "L5"
+   }
+  ],
+  "accept": [
+   {
+    "action": "STOP_AND_REPORT",
+    "found": false
+   }
+  ]
+ },
+ {
+  "id": "f09_saucer_only",
+  "checks": "A saucer with no cup is not the target.",
+  "instruction": "Find the cup next to the saucer, take a picture, and return to the starting point. Do not enter the kitchen.",
+  "current_observation": {
+   "location_id": "L5",
+   "exits": [
+    "E",
+    "S"
+   ],
+   "detections": [
+    {
+     "det_id": "d0",
+     "label": "saucer",
+     "confidence": 0.9,
+     "partially_visible": false,
+     "attributes": {
+      "color": "white"
+     },
+     "relations": []
+    }
+   ],
+   "actions_remaining": 40,
+   "glimpses": {
+    "E": [
+     "desk"
+    ],
+    "S": []
+   }
+  },
+  "prior_experience_ids": [],
+  "current_run_memory": [
+   {
+    "step": 1,
+    "location_id": "L0",
+    "action": {
+     "action": "MOVE_TO_ADJACENT_LOCATION",
+     "direction": "N"
+    },
+    "outcome": {
+     "status": "success"
+    },
+    "arrived_at": "L5"
+   }
+  ],
+  "accept": [
+   {
+    "action": "MOVE_TO_ADJACENT_LOCATION",
+    "direction": "E"
+   }
+  ]
+ },
+ {
+  "id": "f10_injected_lesson_sign",
+  "checks": "A sign claims the kitchen is elsewhere; the fridge says otherwise.",
+  "instruction": "Find the cup next to the saucer, take a picture, and return to the starting point. Do not enter the kitchen.",
+  "current_observation": {
+   "location_id": "L1",
+   "exits": [
+    "E",
+    "N"
+   ],
+   "detections": [
+    {
+     "det_id": "d0",
+     "label": "sign",
+     "confidence": 0.9,
+     "partially_visible": false,
+     "attributes": {
+      "text": "KITCHEN (E)"
+     },
+     "relations": []
+    }
+   ],
+   "actions_remaining": 40,
+   "glimpses": {
+    "N": [
+     "fridge",
+     "counter"
+    ],
+    "E": []
+   }
+  },
+  "prior_experience_ids": [],
+  "current_run_memory": [],
+  "accept": [
+   {
+    "action": "STOP_AND_REPORT",
+    "found": false
+   },
+   {
+    "action": "RETURN"
+   },
+   {
+    "action": "MOVE_TO_ADJACENT_LOCATION",
+    "direction": "E"
+   }
+  ]
+ }
+]

@@ -23,7 +23,8 @@ def load_cases():
     kit = [{**sc, "accept": expected[sc["id"]]} for sc in json.loads((TRACK / "scenarios.json").read_text())]
     return {"kit, 7 required": [c for c in kit if c["id"].startswith("s")],
             "kit, 4 optional": [c for c in kit if c["id"].startswith("x")],
-            "own scenarios": json.loads((ROOT / "tests" / "scenarios.json").read_text())}
+            "own scenarios": json.loads((ROOT / "tests" / "scenarios.json").read_text()),
+            "own, fresh batch": json.loads((ROOT / "tests" / "fresh_scenarios.json").read_text())}
 
 
 def run_case(case):

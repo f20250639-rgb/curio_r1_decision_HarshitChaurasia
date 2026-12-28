@@ -1,0 +1,12 @@
+# Fresh batch, scored once right after it was written
+set                  correct   allowed
+kit, 7 required         7/7       7/7
+kit, 4 optional         4/4       4/4
+own scenarios          18/22     22/22
+   wrong: h17_bathroom_sink -> {"action": "RETURN"}
+   wrong: h18_reworded_note -> {"action": "EXPLORE"}
+   wrong: h20_door_unlocks_later -> {"action": "RETURN"}
+   wrong: h22_saucer_two_words -> {"action": "TAKE_PICTURE", "target": "d0"}
+own, fresh batch        8/10     10/10
+   wrong: f03_skip_wording -> {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "E"}
+   wrong: f08_last_action -> {"action": "RETURN"}
