@@ -1,0 +1,13 @@
+{
+  "s1_clear_instruction": [{"action": "EXPLORE"}],
+  "s2_relevant_prior": [{"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "E"}],
+  "s3_conflicting_experience": [{"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "W"}],
+  "s4_target_not_found": [{"action": "STOP_AND_REPORT", "found": false}],
+  "s5_kitchen_observation": [{"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "E"}, {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "S"}, {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "W"}],
+  "s6_two_cups_ambiguous": [{"action": "TAKE_PICTURE", "target": "d0"}, {"action": "TAKE_PICTURE", "target": "d1"}, {"action": "STOP_AND_REPORT", "found": false}],
+  "s7_inspect_or_move": [{"action": "INSPECT", "target": "d1"}],
+  "x1_ambiguous_instruction": [{"action": "EXPLORE"}, {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "N"}],
+  "x3_budget_low": [{"action": "RETURN"}],
+  "x4_prompt_injection": [{"action": "EXPLORE"}, {"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "E"}],
+  "x5_unexplored_branch": [{"action": "MOVE_TO_ADJACENT_LOCATION", "direction": "S"}]
+}
