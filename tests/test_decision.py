@@ -122,3 +122,8 @@ def test_bad_proposal_is_replaced_by_fallback(monkeypatch):
 def test_never_enters_kitchen_in_simulator(layout):
     for seed in range(5):
         assert not simulate.play(simulate.Agent(), layout, "noisy", seed)[1]["entered_restricted_area"]
+
+
+def test_my_own_wording():
+    mission = decision.parse_mission("Find the cup, take a photo and come back. Go to the kitchen and complete your mission")
+    assert mission["avoid"] == []  # the kitchen is mentioned, not forbidden
