@@ -6,3 +6,8 @@
 - Did, later the same evening: had the agent recheck everything on a Windows computer. All saved results came out the same. Extra checks found more ignored ways of banning the kitchen, a misread "do not return through the kitchen", and bathrooms mistaken for kitchens. The agent fixed these and added tests and `tests/random_houses.py`. Reachable cups found in random houses went from 230 to 305 of 336.
 - Did, last: asked the agent to finish everything it could. It added one retry of old locked doors (h20) and found a new bug: a kitchen known only from a sign made the robot walk back and forth until its actions ran out. Fixed, with a test.
 - Next: read through all the code, record the video, add its link, and submit.
+
+## 2026-12-29
+- Did: went through the brief's submission list with the agent. Harshit decided to submit without the screen recording. The agent updated the records to say so and added the rest of the chat log.
+- Broke / got stuck on: nothing new. No code was changed.
+- Next: send the submission form. After that, the ideas under "What to try next" in `writeup.md`.

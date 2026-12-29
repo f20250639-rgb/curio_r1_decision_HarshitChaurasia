@@ -23,4 +23,4 @@ No project rules file or custom configuration was written for the agent. The ins
 `agent/logs/2026-12-28_decision.md` holds the whole conversation, converted from the app's export. The note at its top says what was left out or redacted.
 
 ## Screen recording
-Not added yet.
+Not included in this submission.

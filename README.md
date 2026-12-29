@@ -2,7 +2,7 @@
 
 Harshit Chaurasia. A rules-only component that reads a mission, looks at one observation and picks one next action, with a reason, a confidence and what is still unknown. No model is used, real or mock.
 
-**Screen recording:** not added yet
+**Screen recording:** not included in this submission
 
 ## Run it
 
@@ -64,4 +64,4 @@ flowchart TD
 
 ## What is incomplete
 
-All seven required and four optional cases run. The model comparison (optional stretch) was not attempted. Known limits are in the write-up. The screen recording has not been added.
+All seven required and four optional cases run. The model comparison (optional stretch) was not attempted. Known limits are in the write-up. The screen recording the brief asks for is not included.
