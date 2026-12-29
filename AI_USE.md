@@ -19,7 +19,9 @@ The write-up claimed that a room mentioned in unclear words is treated as off li
 
 One part you wrote or rewrote fully yourself, and why:
 
-None. Harshit planned to write the fix for the wording problem, then asked the agent to do it.
+No part was written without the agent's help. The closest is `test_my_own_wording` in `tests/test_decision.py`. Harshit chose the sentence and typed the test from a layout the agent gave. The expected answer was wrong at first (`["BATHROOM"]`, for a sentence that forbids no room), and the agent corrected it to `[]`. The test checks that a room which is only mentioned is not treated as off limits.
+
+Harshit also planned to write the fix for the wording problem, then asked the agent to do it.
 
 If you used a mock instead of a real model (Decision track), say which behaviour you tested without one:
 

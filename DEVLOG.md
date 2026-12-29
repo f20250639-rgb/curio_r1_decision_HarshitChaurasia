@@ -9,5 +9,6 @@
 
 ## 2026-12-29
 - Did: went through the brief's submission list with the agent. Harshit decided to submit without the screen recording. The agent updated the records to say so and added the rest of the chat log.
-- Broke / got stuck on: nothing new. No code was changed.
+- Did, later: Harshit added a test, `test_my_own_wording`, from a layout the agent gave.
+- Broke / got stuck on: that test failed at first because its expected answer was wrong, not the robot's. The agent corrected it. `decision.py` was not changed.
 - Next: send the submission form. After that, the ideas under "What to try next" in `writeup.md`.
